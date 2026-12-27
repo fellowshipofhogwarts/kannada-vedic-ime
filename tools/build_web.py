@@ -8,6 +8,9 @@ The template has two placeholders:
                file with no outside requests;
   __VERSION__  the version, read from [package] in Cargo.toml, so the page always
                shows the same version as the app.
+The page head also asks the phone browser to (a) shrink the page when the on-screen keyboard
+opens (interactive-widget), (b) use the notch area (viewport-fit; the page pads itself with
+env(safe-area-inset-*)) and (c) colour its address bar like the page (theme-color).
 The output always uses LF line endings, so building on Windows and on Linux gives
 the same file (CI rebuilds it and checks that the committed copy is up to date).
 """
@@ -73,7 +76,9 @@ def main():
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13151a" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Type phonetic Kannada with Vedic accents in your browser. Free, no sign-up, nothing leaves your device.">
 <meta name="google-site-verification" content="fs5Xmeqc9OLu7mvtjh9ZfHWgdb7I1NBivu6H_I5oF-w" />
 """ + head + "</style>\n</head>\n<body>" + rest + "\n</body>\n</html>\n"

@@ -1,0 +1,23 @@
+[package]
+name = "kannada-vedic-ibus"
+version = "0.6.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+authors = ["Shashank Koundinya Banavathi Rajashekara"]
+description = "Kannada Vedic phonetic input method for IBus (Linux Mint / Ubuntu)"
+publish = false
+
+# The typing engine (src/engine.rs, src/mapping.rs, src/settings.rs of the
+# parent project) is compiled into this program directly, so the Windows app and
+# the Linux input method can never disagree about what a key sequence means.
+
+[dependencies]
+# Pure-Rust D-Bus. IBus engines talk to ibus-daemon over D-Bus; no GObject, no C.
+zbus = "5"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

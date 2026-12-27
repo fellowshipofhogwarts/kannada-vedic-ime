@@ -1,6 +1,9 @@
+# This package is the WINDOWS app (tray icon + keyboard hook). The Linux input
+# method is a separate program: see ibus/ (an IBus engine that shares engine.rs,
+# mapping.rs and settings.rs with this one).
 [package]
 name = "kannada_ime"
-version = "0.5.3"
+version = "0.6.0"
 license = "MIT OR Apache-2.0"
 authors = ["Shashank Koundinya Banavathi Rajashekara"]
 edition = "2021"
@@ -33,11 +36,6 @@ features = [
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ]
-
-# ---- Linux: evdev capture + synthetic input --------------------------------
-[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-rdev = { version = "0.5", features = ["unstable_grab"] }
-enigo = "0.3"
 
 # ---- Embed the .exe icon + version info (build.rs; acts only for Windows targets)
 [build-dependencies]

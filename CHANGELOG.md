@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.6.0
+
+### Linux
+- **The Linux input method is now written in Rust and shares the typing engine with the
+  Windows app.** It was a separate Python program. The same keys give the same text on both
+  systems. Long words no longer break, `M`, `H` and a backtick at the start of a word type
+  themselves, the numpad types digits, and a mistyped line in `settings.txt` is ignored and noted in the log.
+- **IBus panel menu** with *Kannada typing*, *Vedic mode* and *Kannada digits*. **Ctrl+Shift+K**
+  switches typing on and off, as on Windows. Vedic mode and digits are saved in the settings
+  file shared with Windows; other lines of that file are kept.
+- **New package** `kannada-vedic-ibus_<version>_amd64.deb` for Linux Mint 22 / Ubuntu 24.04 or
+  newer. It depends only on `ibus` and `fontconfig` (no Python) and installs the program, the
+  engine icon, the Arkavathi font, the LibreOffice Writer template (`kannada-vedic-writer-template`,
+  which finds any LibreOffice profile) and `kannada-vedic-diagnose`.
+- `--version` and `--selftest` (a typing check that needs no IBus). The log
+  (`~/.cache/kannada-ime/ibus.log`) records events only, never what you type, and a crash logs
+  only where it happened.
+- **Removed:** the Python engine, `install.sh`, `uninstall.sh`, the Linux keyboard hook
+  (`rdev`, `enigo`) and the parity test. Developers use `ibus/tools/dev_register.sh`.
+- **Known limit:** a word that is still underlined is lost when its window loses focus (Alt+Tab,
+  opening the IBus menu), because IBus does not deliver text after that. Finish the word with
+  Space first. Tested on Linux Mint 22 XFCE (X11); Wayland is untested.
+
+### Web typer
+- **Phones and tablets.** Fixed the big empty gap above the switches in portrait; the three
+  buttons under the typing box are now Clear, Copy and Save (the label was cut off); a landscape
+  phone gets a compact header and, with the keyboard open, shows only the typing box; the page asks
+  the browser to shrink when the on-screen keyboard opens.
+- **Touch behaviour.** Hover highlights apply only with a mouse (a tapped button no longer keeps an
+  orange border); all controls are at least 44 px; no resize handle on touch screens; no zoom when
+  tapping a field on iPhone; the notch area is respected.
+- **Theme button:** a drawn icon (half circle, sun, moon) instead of emoji, so it looks the same on
+  every phone.
+- **Clearer OFF state** of the three switches (hollow dot, dashed border, muted text).
+- **Messages** that did not fit a button (for example "Selected: press Ctrl+C") now appear as a short
+  notice at the top of the page.
+- **About & credits** stacks label over text on phones (a long link used to break in the middle).
+- The intro is one line on phones; on a computer a hint names Ctrl+Shift+K.
+- The browser address bar takes the colour of the page (light or dark) on phones.
+
+### Windows app
+- No change in behaviour is intended. `src/engine.rs` is now shared with the Linux program and gained a small
+  interface for it (the live word and the text that leaves it). The dead immediate-restore path of the
+  clipboard injector (only the Linux hook used it) was removed.
+- The root `Cargo.toml` no longer depends on `rdev` and `enigo`, and the crate is Windows-only in
+  practice: run `cargo` in the main folder on Windows and inside `ibus/` on Linux.
+
+### Documentation
+- `README.md`, `TYPOGRAPHY.md`, `docs/ARCHITECTURE.md` and `linux/README-LINUX.md` rewritten for the
+  Rust Linux engine, the package, `--cleanup` and the phone layout. `TYPOGRAPHY.md` gained a section
+  about the Arkavathi font (where it comes from, how to check that it is the font in use).
+
+### Build
+- CI builds and tests the Linux program on Ubuntu 24.04, builds the `.deb` and checks its contents,
+  and (information only) installs and removes it. The Windows app is built and tested on Windows.
+  The minimum Rust version (1.89) is checked for both programs.
+- The release workflow checks the tag against both version numbers (`Cargo.toml` and `ibus/Cargo.toml`)
+  and attaches the Windows zip and the `.deb`.
+- `docs/index.html` is rebuilt by `tools/build_web.py`; CI checks that the committed copy is current.
+- New browser tests of the web typer (`tests/web/test_web.py`, real Chromium with phone, tablet and
+  desktop emulation): layout at 24 sizes, touch targets, theme and switches, landscape with the keyboard
+  open, typing through real key events (including 400 random inputs compared with whole-word rendering),
+  phone-keyboard composition, clipboard fallback, contrast and accessible names. They run in CI as an
+  information-only job.
+
 ## 0.5.3
 
 ### Typing (desktop app and web typer)
@@ -34,7 +99,8 @@
 - Quick reference: the ꣳ row is correct, and the Vedic-mode tip lists the `\` key.
 
 ### Build
-- Minimum Rust version is now 1.85 (the msrv check is green again).
+- Minimum Rust version raised from 1.80 to 1.89 (the notification library needs it; the
+  1.85 tried first was not enough).
 - `winres` replaced by its maintained fork `winresource`; arboard is built without image
   support (smaller program).
 - More tests: long words, literal signs and backtick, modifier and dead-key rules,
@@ -46,8 +112,6 @@
 
 
 ## 0.5.2
-
-Paste this section at the top of CHANGELOG.md.
 
 ### Web typer
 - AltGr characters (e.g. `\` for the anudatta on a German keyboard) now attach to the syllable.

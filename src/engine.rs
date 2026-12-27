@@ -22,6 +22,18 @@
 //! a phonetic key: space, Enter, arrows, mouse click, shortcut, focus change,
 //! app toggle… The engine therefore never backspaces over text it did not type.
 //!
+//! # Two ways to use it
+//!
+//! * **Windows (hook + injector):** the text is typed straight into the app, so
+//!   every key returns an [`Edit`] (backspaces + text) relative to what is on
+//!   screen.
+//! * **Linux (IBus, 0.6.0):** the word in progress is *preedit* (underlined,
+//!   owned by the engine) and only finished text is *committed*. The IBus side
+//!   ignores the [`Edit`] and uses [`Engine::preedit`] (the live word) and
+//!   [`Engine::take_committed`] (text that left the live word during the last
+//!   key: the word itself when a key ended it, or the oldest syllables of a very
+//!   long word). [`Engine::flush`] ends the word and returns everything owed.
+//!
 //! A word longer than [`MAX_BUFFER`] keys is not broken (0.5.3): the oldest,
 //! finished syllables are committed and the rest of the word stays live, with
 //! exactly the same output as if the whole word had been kept (see
@@ -380,6 +392,10 @@ pub struct Engine {
     /// The start of the current word was committed by [`Engine::make_room`]
     /// and the next token may attach to it (e.g. an accent after ಕ).
     start_attachable: bool,
+    /// Text that left the live word during the last `on_char` / `on_backspace`
+    /// (0.6.0, for IBus; the Windows hook ignores it). Cleared at the start of
+    /// every call, so it never grows.
+    committed: String,
     /// Vedic mode: accent keys and the agama anusvara are active.
     vedic: bool,
     /// Kannada digits: the keys 0-9 type ೦-೯ (default). Off = English digits.
@@ -392,6 +408,7 @@ impl Default for Engine {
             buf: String::new(),
             shown: String::new(),
             start_attachable: false,
+            committed: String::new(),
             vedic: true,
             digits: true,
         }
@@ -404,10 +421,42 @@ impl Engine {
     }
 
     /// Forget the current word (caret moved, focus changed, toggled, …).
+    /// Nothing is committed: with IBus this *discards* the preedit.
     pub fn reset(&mut self) {
+        self.clear_word();
+        self.committed.clear();
+    }
+
+    fn clear_word(&mut self) {
         self.buf.clear();
         self.shown.clear();
         self.start_attachable = false;
+    }
+
+    /// End the current word, keeping its text: it moves to `committed`.
+    fn finish(&mut self) {
+        self.committed.push_str(&self.shown);
+        self.clear_word();
+    }
+
+    /// The word being typed, as it reads on screen. IBus shows it underlined.
+    #[allow(dead_code)] // used by the Linux IBus engine only
+    pub fn preedit(&self) -> &str {
+        &self.shown
+    }
+
+    /// Text that left the live word during the last key (see the module docs).
+    #[allow(dead_code)] // used by the Linux IBus engine only
+    pub fn take_committed(&mut self) -> String {
+        std::mem::take(&mut self.committed)
+    }
+
+    /// End the current word and return all text still owed: what
+    /// [`Engine::take_committed`] would return, plus the live word.
+    #[allow(dead_code)] // used by the Linux IBus engine only
+    pub fn flush(&mut self) -> String {
+        self.finish();
+        self.take_committed()
     }
 
     fn render(&self) -> Rendered {
@@ -432,6 +481,7 @@ impl Engine {
         let stable = self.buf.len() + 1 - mapping::MAX_TOKEN_LEN;
         match cuts.iter().rev().find(|c| c.roman <= stable) {
             Some(cut) if cut.text <= self.shown.len() => {
+                self.committed.push_str(&self.shown[..cut.text]);
                 self.buf.drain(..cut.roman);
                 self.shown.drain(..cut.text);
                 self.start_attachable = cut.attachable;
@@ -464,10 +514,11 @@ impl Engine {
 
     /// Feed one typed character (already resolved from the key + layout).
     pub fn on_char(&mut self, c: char) -> Outcome {
+        self.committed.clear();
         if c == '`' && self.buf.is_empty() && !self.start_attachable {
             // At the start of a word the break key has nothing to break: type a
             // real backtick (0.5.3). Inside a word it stays the break key.
-            self.reset();
+            self.finish();
             return Outcome::Pass;
         }
         if c == '`' && self.buf.ends_with('`') {
@@ -477,7 +528,8 @@ impl Engine {
         if self.digits {
             if let Some(d) = mapping::kannada_digit(c) {
                 // A digit ends the word and is typed as a Kannada digit.
-                self.reset();
+                self.finish();
+                self.committed.push(d); // IBus: the digit is committed too
                 return Outcome::Consumed(Edit {
                     backspaces: 0,
                     text: d.to_string(),
@@ -486,7 +538,7 @@ impl Engine {
         }
         if mapping::is_phonetic_key(c) {
             if !self.make_room() {
-                self.reset();
+                self.finish();
             }
             self.buf.push(c);
             return Outcome::Consumed(self.sync());
@@ -495,21 +547,22 @@ impl Engine {
             // `'`/`^`/`_`/`"`… only act as accents right after a Kannada unit;
             // anywhere else they are ordinary punctuation and pass through.
             if !self.make_room() {
-                self.reset();
+                self.finish();
                 return Outcome::Pass;
             }
             self.buf.push(c);
             return Outcome::Consumed(self.sync());
         }
-        self.reset();
+        self.finish();
         Outcome::Pass
     }
 
     /// Backspace = undo the last *keystroke* of the current word. With an empty
     /// buffer the key goes through untouched.
     pub fn on_backspace(&mut self) -> Outcome {
+        self.committed.clear();
         if self.buf.is_empty() {
-            self.reset(); // a native backspace: the committed start may be gone
+            self.finish(); // a native backspace: the committed start may be gone
             return Outcome::Pass;
         }
         self.buf.pop();
@@ -1034,6 +1087,166 @@ mod tests {
             }
             expected.push_str(&transliterate(&run));
             assert_eq!(sc.s(), expected, "input {s:?}");
+        }
+    }
+
+    // ---- IBus model (0.6.0): the word is preedit, the rest is committed ----
+
+    /// Simulated app + IBus: `out` is the committed text (plus keys the engine
+    /// passed on); the engine's preedit is the word still being typed.
+    #[derive(Default)]
+    struct Ibus {
+        out: String,
+        engine: Engine,
+    }
+
+    impl Ibus {
+        fn key(&mut self, c: char) -> Outcome {
+            let o = self.engine.on_char(c);
+            self.out.push_str(&self.engine.take_committed());
+            if o == Outcome::Pass {
+                self.out.push(c); // the app receives the key itself, after the commit
+            }
+            o
+        }
+        fn type_str(&mut self, s: &str) {
+            for c in s.chars() {
+                self.key(c);
+            }
+        }
+        /// Everything the user can see: committed text + the underlined word.
+        fn visible(&self) -> String {
+            format!("{}{}", self.out, self.engine.preedit())
+        }
+        /// Focus out: the word is committed.
+        fn finish(&mut self) -> String {
+            let tail = self.engine.flush();
+            self.out.push_str(&tail);
+            self.out.clone()
+        }
+    }
+
+    fn ibus_typed(s: &str) -> String {
+        let mut ib = Ibus::default();
+        ib.type_str(s);
+        ib.finish()
+    }
+
+    #[test]
+    fn ibus_model_matches_the_batch_rendering() {
+        assert_eq!(ibus_typed("namaste"), "ನಮಸ್ತೆ");
+        assert_eq!(ibus_typed("kannaDa"), "ಕನ್ನಡ");
+        assert_eq!(ibus_typed("ka'M"), transliterate("ka'M"));
+        assert_eq!(ibus_typed("g`M"), transliterate("g`M"));
+    }
+
+    #[test]
+    fn ibus_model_commits_the_word_before_the_key_that_ended_it() {
+        let mut ib = Ibus::default();
+        ib.type_str("ka");
+        assert_eq!(ib.engine.preedit(), "ಕ");
+        assert_eq!(ib.out, ""); // still only preedit
+        assert_eq!(ib.key(' '), Outcome::Pass);
+        assert_eq!(ib.out, "ಕ "); // committed word, then the space
+        assert_eq!(ib.engine.preedit(), "");
+        assert_eq!(ibus_typed("ka namaste"), "ಕ ನಮಸ್ತೆ");
+    }
+
+    #[test]
+    fn ibus_model_digits_commit_the_word_and_the_digit() {
+        assert_eq!(ibus_typed("ka5"), "ಕ೫");
+        let mut ib = Ibus::default();
+        ib.engine.set_digits(false);
+        ib.type_str("ka5");
+        assert_eq!(ib.finish(), "ಕ5");
+    }
+
+    #[test]
+    fn ibus_model_long_words_keep_going() {
+        for word in [
+            "ka".repeat(30) + "a",
+            "namaskaaramu".repeat(6),
+            "agni'mILE'purOhita'M".repeat(4),
+            "k".repeat(40) + "aiu" + &"ta".repeat(20),
+            "saMskRuta".repeat(8) + "M'",
+        ] {
+            assert_eq!(ibus_typed(&word), transliterate(&word), "word {word:?}");
+        }
+        // During a long word the oldest syllables are committed and the live
+        // word stays short.
+        let mut ib = Ibus::default();
+        ib.type_str(&"ka".repeat(30));
+        assert!(!ib.out.is_empty(), "the start of the word was committed");
+        assert!(ib.engine.preedit().chars().count() < 30);
+        assert_eq!(ib.visible(), transliterate(&"ka".repeat(30)));
+        // 200 bare consonants have no safe cut: the word is committed whole.
+        assert_eq!(
+            ibus_typed(&"k".repeat(200)).chars().filter(|&c| c == 'ಕ').count(),
+            200
+        );
+    }
+
+    #[test]
+    fn take_committed_only_reports_the_last_key() {
+        let mut e = Engine::new();
+        for c in "ka".repeat(30).chars() {
+            e.on_char(c);
+            let _ = e.take_committed();
+        }
+        assert_eq!(e.take_committed(), ""); // already taken
+        e.on_char('k');
+        assert_eq!(e.take_committed(), ""); // an ordinary key commits nothing
+        // A key that is not ours ends the word: it is reported once.
+        let live = e.preedit().to_string();
+        assert!(!live.is_empty());
+        assert_eq!(e.on_char(' '), Outcome::Pass);
+        assert_eq!(e.take_committed(), live);
+        assert_eq!(e.take_committed(), "");
+    }
+
+    #[test]
+    fn flush_returns_everything_and_reset_discards() {
+        let mut e = Engine::new();
+        for c in "namas".chars() {
+            e.on_char(c);
+        }
+        assert_eq!(e.preedit(), "ನಮಸ್");
+        assert_eq!(e.flush(), "ನಮಸ್");
+        assert_eq!(e.preedit(), "");
+        assert_eq!(e.flush(), "");
+        for c in "nama".chars() {
+            e.on_char(c);
+        }
+        e.reset();
+        assert_eq!(e.preedit(), "");
+        assert_eq!(e.take_committed(), "");
+    }
+
+    #[test]
+    fn ibus_model_equals_the_screen_model_for_random_input() {
+        // Same keys into the Windows model (text typed into the app with
+        // backspaces) and the IBus model (preedit + commits): the visible text
+        // is identical at the end, for every kind of key.
+        let alphabet: Vec<char> =
+            "kgcjTDNtdnpbmyrlvwshLxSfaAiIuUeEoO~MHQZ:KGJPB`'_^\"\\q0123456789 "
+                .chars()
+                .collect();
+        let mut seed: u64 = 0x2545F4914F6CDD1D;
+        for _ in 0..3000 {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let n = 1 + (seed >> 33) as usize % 240;
+            let mut s = String::new();
+            for _ in 0..n {
+                seed = seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                s.push(alphabet[(seed >> 33) as usize % alphabet.len()]);
+            }
+            let mut sc = Screen::default();
+            sc.type_str(&s);
+            assert_eq!(ibus_typed(&s), sc.s(), "input {s:?}");
         }
     }
 

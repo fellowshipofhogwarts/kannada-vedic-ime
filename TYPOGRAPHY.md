@@ -1,10 +1,12 @@
 # Typography & font setup for Vedic Kannada
 
-`kannada_ime` emits plain Unicode: base consonant → matra → anusvara → Vedic mark
-(U+0951 Udatta, U+0952 Anudatta, U+1CDA double Svarita). Whether the result
-*looks* right is decided by the font and the application's line layout. This
-guide covers the two things that go wrong most often: accents colliding with
-neighbouring lines, and accents sitting in the wrong place on a custom font.
+The typing engine (the Windows app `kannada_ime`, the Linux input method and the
+web typer) emits plain Unicode: base consonant → matra → anusvara → Vedic mark
+(U+0951 Udatta, U+0952 Anudatta, U+1CDA double Svarita, and U+A8F3 for the single
+āgama anusvāra ꣳ). Whether the result *looks* right is decided by the font and the
+application's line layout. This guide covers the things that go wrong most often:
+the wrong font being used, accents colliding with neighbouring lines, and accents
+sitting in the wrong place on a custom font.
 
 Test strings (typed keys → result, produced by the engine itself):
 
@@ -17,14 +19,58 @@ Test strings (typed keys → result, produced by the engine itself):
 | `saMskRRi_` | ಸಂಸ್ಕೃ॒ |
 | `agni'mILE'` | ಅಗ್ನಿ॑ಮೀಳೇ॑ |
 
-> I could not test any real font in the authoring environment (no Kannada Vedic
-> font was available), so everything below is standard application/font-tool
-> behaviour, not something verified against Goda, Kedage or any specific font.
-> Menu names can differ slightly between versions.
+> Section 0a is about **Arkavathi**, the font this project ships, and reflects the
+> author's own use of it in the web typer and in LibreOffice Writer on Linux. Sections
+> 1 to 3 (Word, Writer menus, CSS, Inkscape, FontForge) are standard application and
+> font-tool behaviour written without access to a specific font, so they are not
+> verified against Goda, Kedage or any other font. Menu names can differ slightly
+> between versions.
 
 ---
 
-## 0. Check the font first
+## 0a. Arkavathi, the font this project ships
+
+Arkavathi is a modified copy of **Goda** by Venkatesh. Goda is Copyright 2014
+Parankusacar Institute of Vedic Studies, with Reserved Font Name "Goda", and is
+based on earlier work from 2002 by the Indian Institute of Science. Because "Goda"
+is a Reserved Font Name, the modified font has a new name. The licence is the SIL
+Open Font License 1.1 (`fonts/OFL.txt`). What was changed (see `docs/Arkavathi.pdf`
+for the font information sheet):
+
+* the Vedic bars (Udatta, Svarita, double Svarita) are 1.4 × taller than in Goda,
+  with the bottom edge where it was;
+* the Devanagari script has the same mark-positioning (GPOS) features as Kannada,
+  so a Vedic mark after the āgama sign U+A8F3 (which belongs to the Devanagari
+  block) is positioned instead of floating or showing a dotted circle.
+
+**Where the font comes from**
+
+| System | How you get it |
+|---|---|
+| Windows | `Arkavathi.ttf` is in the release zip: double-click it, then *Install*. Uninstall the old font **Kaveri** (the former name) first. |
+| Linux | The `.deb` package installs it to `/usr/share/fonts/truetype/arkavathi/`. |
+| Web typer | Embedded in the page, so nothing needs installing. |
+
+**Make sure the right font is really used.** When a font lacks a mark, or is not
+installed, programs silently borrow the mark from another font and it ends up
+misplaced or missing.
+
+* Web typer: open *About & credits*; it says whether Arkavathi loaded.
+* Linux: `fc-list | grep -i arkavathi` should print **one** line (two copies, for
+  example one in `~/.local/share/fonts` and one from the package, can confuse
+  LibreOffice; remove the hand-installed one). `fc-match Arkavathi` should answer Arkavathi.
+* Word: put the font in the *Complex scripts* slot (section 1.2, step 5).
+* LibreOffice Writer: set the font for *Western*, *Asian* **and** *Complex* text.
+  The Linux package installs a template that does this: run
+  `kannada-vedic-writer-template` once, then *File > New > Templates > My Templates >
+  Kannada-Vedic-Writer*.
+* Notepad does not position the marks; use a browser, Word, LibreOffice or VS Code.
+* Restart the program after installing a font: Word, Writer and browsers read the
+  font list when they start.
+
+---
+
+## 0. Check any font first
 
 The font must contain glyphs for U+0951, U+0952 and U+1CDA, plus GPOS
 mark-positioning for them. Check coverage with fontTools (`pip install fonttools`):
@@ -213,5 +259,7 @@ Goda or Kedage when marks sit too high, too low, off-centre or too large.
 The input engine always writes **base → matra → anusvara → Vedic mark**, and puts
 stacked marks in Unicode canonical order (Anudatta U+0952 before Udatta/Svarita
 U+0951 / U+1CDA). The result is stable under Unicode normalisation, so copy/paste,
-search and font shaping all see the same sequence. See the comment at the top of
+search and font shaping all see the same sequence. The same
+engine produces this on Windows, Linux and (as a JavaScript copy of the same rules)
+in the web typer, so the text is identical everywhere. See the comment at the top of
 `src/engine.rs` for why this order keeps anusvara inline and accents above.

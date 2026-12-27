@@ -3,22 +3,13 @@ on:
   push:
     branches: [main]
   pull_request:
+
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+  # ---- Windows app (the root package) ---------------------------------------
+  windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Linux build libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libgtk-3-dev \
-            libayatana-appindicator3-dev libxdo-dev libxkbcommon-dev libx11-dev \
-            libxtst-dev libevdev-dev libdbus-1-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # --locked: build exactly the versions in the committed Cargo.lock, and fail
@@ -26,10 +17,68 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --release --locked
 
+  # ---- Linux input method (ibus/) and its .deb ------------------------------
+  linux:
+    # ubuntu-24.04 on purpose, not ubuntu-latest: the program must run on Linux Mint 22 /
+    # Ubuntu 24.04, so it is built against that glibc.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ibus
+      - run: cargo test --locked
+        working-directory: ibus
+      - run: cargo build --release --locked
+        working-directory: ibus
+      - name: Typing self-test
+        run: ./target/release/kannada-vedic-ibus --selftest
+        working-directory: ibus
+      - name: Build the .deb
+        run: bash linux/build_deb.sh
+      - name: The package has the right files
+        run: |
+          set -eu
+          deb="$(ls dist/*.deb)"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb" > contents.txt
+          cat contents.txt
+          for f in usr/lib/kannada-vedic-ibus/kannada-vedic-ibus \
+                   usr/share/ibus/component/kannada-vedic.xml \
+                   usr/share/icons/hicolor/64x64/apps/kannada-vedic-ibus.png \
+                   usr/share/fonts/truetype/arkavathi/Arkavathi.ttf \
+                   usr/share/kannada-vedic-ibus/OFL.txt \
+                   usr/share/kannada-vedic-ibus/Kannada-Vedic-Writer.ott \
+                   usr/share/doc/kannada-vedic-ibus/copyright \
+                   usr/bin/kannada-vedic-writer-template \
+                   usr/bin/kannada-vedic-diagnose; do
+            grep -q -- " ./$f\$" contents.txt || { echo "::error::missing in the package: $f"; exit 1; }
+          done
+      - name: Install, check and remove the package (information only)
+        # Red here does not block anything; it tells you the package is broken.
+        continue-on-error: true
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y ./dist/kannada-vedic-ibus_*.deb
+          prog=/usr/lib/kannada-vedic-ibus/kannada-vedic-ibus
+          "$prog" --version
+          "$prog" --selftest
+          xml=/usr/share/ibus/component/kannada-vedic.xml
+          python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1]); print('component xml ok')" "$xml"
+          icon="$(sed -n 's:.*<icon>\(.*\)</icon>.*:\1:p' "$xml")"
+          test -f "$icon"
+          fc-list > fonts.txt
+          grep -qi arkavathi fonts.txt
+          sudo apt-get remove -y kannada-vedic-ibus
+          test ! -e "$xml"
+          test ! -e "$prog"
+
+  # ---- Does it still build with the oldest Rust we promise? (information only) --
   msrv:
-    # Checks the promise `rust-version = "1.89"` in Cargo.toml (the oldest Rust
-    # that can build this project). INFORMATION ONLY: if this job fails it shows a
-    # red mark, but the run as a whole still passes and nothing is blocked.
+    # Checks the promise `rust-version = "1.89"` in both Cargo.toml files. If this job
+    # fails it shows a red mark, but the run as a whole still passes and nothing is blocked.
     runs-on: windows-latest
     continue-on-error: true
     steps:
@@ -38,6 +87,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --locked
 
+  msrv-linux:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.89
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ibus
+      - run: cargo check --locked
+        working-directory: ibus
+
+  # ---- The web typer ---------------------------------------------------------
   web:
     # docs/index.html must be the build of the current template and font.
     runs-on: ubuntu-latest
@@ -51,12 +113,20 @@ jobs:
             exit 1
           fi
 
-  linux-ime:
-    # The Linux input method (Python): its own tests, plus a check that the .deb builds.
-    runs-on: ubuntu-latest
+  web-tests:
+    # Browser tests of the web typer in a real Chromium (phone, tablet and desktop sizes, typing,
+    # contrast ...): tests/web/test_web.py. Information only until it has run green a few times.
+    runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v6
-      - run: python3 linux/tests/test_engine.py
-      - name: Tables are generated from mapping.rs
-        run: python3 linux/tools/gen_tables.py src/mapping.rs | diff - linux/kvtables.py
-      - run: bash linux/build_deb.sh
+      - name: Install Playwright and Chromium
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Run the browser tests
+        run: |
+          . .venv/bin/activate
+          python tests/web/test_web.py

@@ -5,6 +5,7 @@ on:
     types: [published]
 permissions:
   contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -47,15 +48,32 @@ jobs:
   linux-deb:
     # Waits for the Windows job, so a failed test means nothing is attached at all.
     needs: windows
-    runs-on: ubuntu-latest
+    # ubuntu-24.04 on purpose (see ci.yml): the package must install on Mint 22 / Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - run: python3 linux/tests/test_engine.py
-      - name: Build the .deb
+      - name: Release tag matches the version of the Linux program
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          bash linux/build_deb.sh "${TAG#v}"
+          v="$(grep -m1 '^version *=' ibus/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')"
+          if [ "v$v" != "$TAG" ]; then
+            echo "::error::The release tag is $TAG but ibus/Cargo.toml says version $v. Delete this release and its tag, fix one of them, and publish again."
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ibus
+      - run: cargo test --locked
+        working-directory: ibus
+      - run: cargo build --release --locked
+        working-directory: ibus
+      - run: ./target/release/kannada-vedic-ibus --selftest
+        working-directory: ibus
+      - name: Build the .deb
+        run: |
+          bash linux/build_deb.sh
           echo "DEB=$(ls dist/*.deb)" >> "$GITHUB_ENV"
       - name: Attach to the release
         env:

@@ -12,6 +12,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#13151a;--surface:#1b1e25;--fg:#e8eaee;--muted:#98a0ad;--line:#2b303a;
   --accent:#f0933f;--accent-ink:#1a1204;--soft:#3a2616;--ok:#5cc489;--off:#6f7683;color-scheme:dark}}
+:root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{
   --bg:#13151a;--surface:#1b1e25;--fg:#e8eaee;--muted:#98a0ad;--line:#2b303a;
   --accent:#f0933f;--accent-ink:#1a1204;--soft:#3a2616;--ok:#5cc489;--off:#6f7683;color-scheme:dark}
@@ -26,6 +27,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .toggle{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px 6px 8px;display:flex;align-items:center;gap:8px}
 .dot{width:14px;height:14px;border-radius:50%;background:var(--off)}
 .toggle[aria-pressed="true"] .dot{background:var(--ok)}
+.toggle[aria-pressed="false"]{border-style:dashed;color:var(--muted)}
+.toggle[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 2px var(--off)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--line);background:var(--surface);color:var(--fg);
   border-radius:8px;padding:14px 16px;font:34px/1.9 var(--kn)}
@@ -40,7 +43,7 @@ dd{margin:0;font-family:var(--mono);font-size:.9rem;overflow-wrap:anywhere;min-h
 dd.kn{font-family:var(--kn);font-size:1.6rem;line-height:2}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left}
-.chip:hover{border-color:var(--accent)}
+@media (hover:hover){.chip:hover{border-color:var(--accent)}}
 .chip code{font:12px var(--mono);color:var(--muted)}
 .chip span{font:24px/1.8 var(--kn)}
 .note{color:var(--muted);font-size:.85rem;margin:10px 0 0}
@@ -53,7 +56,7 @@ summary{cursor:pointer;font-weight:600}
 .vg{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px}
 .vg.v{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));max-width:none}
 .kc{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;text-align:center}
-.kc:hover{border-color:var(--accent)}
+@media (hover:hover){.kc:hover{border-color:var(--accent)}}
 .kc .g{font:30px/1.7 var(--kn)}
 .kc .k{font:600 13px/1.3 var(--mono);overflow-wrap:anywhere}
 .kc .k i{font-style:normal;font-weight:400;color:var(--muted)}
@@ -68,14 +71,14 @@ td{padding:2px 8px 2px 0;font-family:var(--mono)}
 td.kn{font-family:var(--kn);font-size:1.35rem;line-height:1.9}
 .bar{display:flex;gap:8px;flex-wrap:wrap}
 .bar button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 12px}
-.bar button:hover{border-color:var(--accent)}
+@media (hover:hover){.bar button:hover{border-color:var(--accent)}}
 .tr-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .tr-head h2{margin:0}
 .tr-head .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tr-head .btns{display:flex;gap:8px}
 select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
 .tr-head button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 12px}
-.tr-head button:hover{border-color:var(--accent)}
+@media (hover:hover){.tr-head button:hover{border-color:var(--accent)}}
 #trOut{min-height:3.2em;font:20px/1.7 var(--ui);white-space:pre-wrap;overflow-wrap:anywhere}
 #trOut.deva{font-family:var(--kn);font-size:28px;line-height:1.9}
 details.cv summary{margin-bottom:0}
@@ -84,10 +87,10 @@ details.cv summary{margin-bottom:0}
 #cvOut{min-height:3.2em;font:28px/1.9 var(--kn);white-space:pre-wrap;overflow-wrap:anywhere}
 .cv-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cv-ctl button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 12px}
-.cv-ctl button:hover{border-color:var(--accent)}
+@media (hover:hover){.cv-ctl button:hover{border-color:var(--accent)}}
 footer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
 footer button,footer a.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 10px;color:var(--fg);text-decoration:none;font-size:.85rem}
-footer button:hover,footer a.btn:hover{border-color:var(--accent)}
+@media (hover:hover){footer button:hover,footer a.btn:hover{border-color:var(--accent)}}
 footer .sp{margin-left:auto}
 footer a{color:inherit}
 .hint{font-size:.85rem;color:var(--accent);align-self:center}
@@ -96,23 +99,43 @@ dl.credits dd{font-family:var(--ui);font-size:.9rem;line-height:1.55}
 dl.credits a,.about a{color:var(--accent)}
 .ck{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
 
-/* ---------- 0.5.3: one page for every screen ----------
-   Decided by width and touch, not by brand: an iPhone and an Android phone get
-   the same layout, an iPad and an Android tablet too. */
+/* ---------- one page for every screen ----------
+   Decided by width, touch and height, never by brand: an iPhone and an Android phone get the
+   same layout, an iPad and an Android tablet too. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{overflow-wrap:break-word;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
-  padding-bottom:max(48px,env(safe-area-inset-bottom))}
-button,select,summary{-webkit-tap-highlight-color:transparent}
-.intro{min-width:0;flex:1 1 320px}
+body{overflow-wrap:break-word;
+  padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
+  padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(48px,env(safe-area-inset-bottom))}
+button,select,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.intro{min-width:0}
 .title{display:flex;align-items:center;gap:10px}
-.theme{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:36px;height:36px;
-  display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0;flex:none}
-.theme:hover{border-color:var(--accent)}
-.toggle .sm{display:none}
+.theme{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;width:44px;height:44px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+@media (hover:hover){.theme:hover{border-color:var(--accent)}}
+.theme svg{width:22px;height:22px;display:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme[data-state="auto"] .i-auto,.theme[data-state="light"] .i-light,.theme[data-state="dark"] .i-dark{display:block}
+.toggle .sm{display:none;line-height:1.3}
+.toggle .sm[lang="kn"]{font-family:var(--kn)}
 textarea::placeholder{font:16px/1.5 var(--ui);color:var(--muted)}
 select{max-width:100%}
+footer button,footer a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;line-height:1.2}
+dl.credits dd{overflow-wrap:break-word}
+.kbd-hint{display:none}
+#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:10;
+  max-width:min(92vw,420px);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:.9rem;line-height:1.4;
+  opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (min-width:601px){.intro{flex:1 1 320px}}
+@media (hover:hover) and (pointer:fine){.kbd-hint{display:inline}}
+/* touch screens: 44 px targets, no resize handle, no zoom-on-focus in Safari */
 @media (pointer:coarse){
-  .toggle,.bar button,.tr-head button,.cv-ctl button,footer button,footer a.btn,select{min-height:40px}
+  textarea{resize:none}
+  .toggle,.bar button,.tr-head button,.cv-ctl button,footer button,footer a.btn,select{min-height:44px}
+  select{font-size:max(16px,1em)}
+  summary{padding-block:10px;margin-block:-10px}
+  .ck{min-height:44px}
+  .ck input{width:22px;height:22px}
 }
 /* phones */
 @media (max-width:600px){
@@ -121,13 +144,14 @@ select{max-width:100%}
   header{flex-direction:column;align-items:stretch;gap:10px}
   h1{font-size:1.2rem;flex:1}
   header p{font-size:.85rem}
+  .more{display:none}
   .switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .toggle{justify-content:center;padding:8px 6px;white-space:nowrap;min-width:0}
   .toggle .lg{display:none}
   .toggle .sm{display:inline}
   textarea{font-size:26px;line-height:1.8;min-height:150px;padding:10px 12px}
   .bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .bar button{padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar button{padding:8px 4px;white-space:nowrap}
   .bar .hint{grid-column:1/-1}
   section,details{padding:12px}
   .tr-head{flex-direction:column;align-items:stretch}
@@ -138,8 +162,28 @@ select{max-width:100%}
   #insp{display:none}
   .chip span{font-size:20px}
   .cv-ctl select{width:100%}
+  dl.credits{grid-template-columns:minmax(0,1fr);gap:2px}
+  dl.credits dt{margin-top:10px;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
   footer{justify-content:center;text-align:center}
   footer .sp{display:none}
+}
+/* a phone on its side: little height, so the typing box gets it. With the keyboard open the page
+   shows only the typing box (the keyboard leaves about two lines). */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:520px){
+  body{padding-block:8px 24px}
+  main{gap:10px}
+  header{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 10px}
+  .intro{flex:0 0 auto}
+  .intro p{display:none}
+  h1{font-size:1.05rem}
+  .switch{display:flex;flex:1;justify-content:flex-end;gap:8px}
+  .toggle .lg{display:none}
+  .toggle .sm{display:inline}
+  textarea{font-size:24px;line-height:1.7;min-height:96px;padding:8px 12px}
+  .row{grid-template-columns:minmax(0,1fr)}
+  #insp{display:none}
+  body:has(#ta:focus) header,body:has(#ta:focus) .bar{display:none}
+  body:has(#ta:focus) textarea{font-size:22px;line-height:1.6;min-height:56px;height:min(calc(100dvh - 16px),150px)}
 }
 </style>
 
@@ -148,14 +192,14 @@ select{max-width:100%}
     <div class="intro">
       <div class="title">
         <h1>Kannada Vedic Typer</h1>
-        <button type="button" id="theme" class="theme" aria-label="Theme: automatic" title="Theme: automatic">◐</button>
+        <button type="button" id="theme" class="theme" data-state="auto" aria-label="Theme: automatic" title="Theme: automatic"><svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 1 1 9.4 4a7 7 0 0 0 10.6 10.6z"/></svg></button>
       </div>
-      <p>Type phonetic English in the box. It follows the same typing rules as the desktop app and runs entirely in your browser.</p>
+      <p>Type phonetic English in the box.<span class="more"> It follows the same typing rules as the desktop app and runs entirely in your browser.</span></p>
     </div>
     <div class="switch">
-      <button class="toggle" id="vedic" type="button" aria-pressed="true"><span class="dot"></span><span id="vedicLabel" class="lg">Vedic mode ON</span><span class="sm">Vedic</span></button>
-      <button class="toggle" id="digits" type="button" aria-pressed="true"><span class="dot"></span><span id="digitsLabel" class="lg">Kannada digits ON</span><span class="sm" lang="kn">೧೨೩</span></button>
-      <button class="toggle" id="power" type="button" aria-pressed="true"><span class="dot"></span><span id="powerLabel" class="lg">Kannada ON</span><span class="sm" lang="kn">ಕನ್ನಡ</span></button>
+      <button class="toggle" id="vedic" type="button" aria-pressed="true"><span class="dot"></span><span id="vedicLabel" class="lg">Vedic mode ON</span><span class="sm" aria-hidden="true">Vedic</span></button>
+      <button class="toggle" id="digits" type="button" aria-pressed="true"><span class="dot"></span><span id="digitsLabel" class="lg">Kannada digits ON</span><span class="sm" lang="kn" aria-hidden="true">೧೨೩</span></button>
+      <button class="toggle" id="power" type="button" aria-pressed="true"><span class="dot"></span><span id="powerLabel" class="lg">Kannada ON</span><span class="sm" lang="kn" aria-hidden="true">ಕನ್ನಡ</span></button>
     </div>
   </header>
 
@@ -163,9 +207,10 @@ select{max-width:100%}
     placeholder="Type here, for example: agni'mILE'"></textarea>
 
   <div class="bar">
-    <button type="button" id="clear">Clear</button>
-    <button type="button" id="copy">Copy text</button>
-    <button type="button" id="save">Save text (.txt)</button>
+    <button type="button" id="clear" title="Clear the typing box">Clear</button>
+    <button type="button" id="copy" title="Copy the text">Copy</button>
+    <button type="button" id="save" title="Save the text as a .txt file">Save</button>
+    <span class="hint kbd-hint" style="color:var(--muted)">Ctrl+Shift+K switches Kannada typing on and off.</span>
     <span class="hint" id="caps" hidden>Caps Lock is on: capitals are different letters (t = ತ, T = ಟ)</span>
     <span class="hint" id="mob" hidden>Your keyboard is predicting words, so letters may not convert. Turn off word suggestions for this page, or use “Convert text” below.</span>
   </div>
@@ -259,6 +304,7 @@ select{max-width:100%}
     <a class="btn" href="https://github.com/fellowshipofhogwarts/kannada-vedic-ime/issues/new/choose" target="_blank" rel="noopener">Report on GitHub</a>
   </footer>
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ---------- tables (same as mapping.rs) ---------- */
@@ -483,6 +529,14 @@ async function saveText(name,text){
     setTimeout(()=>URL.revokeObjectURL(u),2000);return true;
   }catch(e){return false}
 }
+let toastTimer=0;
+function say(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3500)}
+const SELECTED_MSG="Selected: press Ctrl+C (on a phone: long-press, then Copy).";
+function selectNode(n){const r=document.createRange();r.selectNodeContents(n);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}
+async function copyText(text,btn,select){
+  try{await navigator.clipboard.writeText(text);flash(btn,"Copied",1800)}
+  catch(e){select();say(SELECTED_MSG)}
+}
 function flash(btn,label,ms){const old=btn.dataset.label||btn.textContent;btn.dataset.label=old;btn.textContent=label;setTimeout(()=>btn.textContent=old,ms||1600)}
 
 /* ---------- editor ---------- */
@@ -580,16 +634,12 @@ function setVedic(v){vedic=v;vbtn.setAttribute("aria-pressed",v);$("#vedicLabel"
 vbtn.addEventListener("click",()=>setVedic(!vedic));
 document.addEventListener("keydown",ev=>{if(document.activeElement===ta&&ev.ctrlKey&&ev.shiftKey&&ev.key.toLowerCase()==="k"){ev.preventDefault();setOn(!on)}});
 $("#clear").addEventListener("click",()=>{ta.value="";reset();inspect(null);updateTr();ta.focus()});
-$("#copy").addEventListener("click",async()=>{
-  try{await navigator.clipboard.writeText(ta.value);$("#copy").textContent="Copied"}
-  catch(e){ta.select();$("#copy").textContent="Selected, press Ctrl+C"}
-  setTimeout(()=>$("#copy").textContent="Copy text",1800);
-});
-let themeState=0;const themes=[null,"light","dark"],tl=["automatic","light","dark"],ti=["◐","☀","🌙"];
+$("#copy").addEventListener("click",()=>copyText(ta.value,$("#copy"),()=>ta.select()));
+let themeState=0;const themes=[null,"light","dark"],tl=["automatic","light","dark"],ts=["auto","light","dark"];
 $("#theme").addEventListener("click",()=>{
   themeState=(themeState+1)%3;const t=themes[themeState],r=document.documentElement;
   if(t)r.setAttribute("data-theme",t);else r.removeAttribute("data-theme");
-  const b=$("#theme");b.textContent=ti[themeState];b.title="Theme: "+tl[themeState];
+  const b=$("#theme");b.dataset.state=ts[themeState];b.title="Theme: "+tl[themeState];
   b.setAttribute("aria-label",b.title);
 });
 /* Phones: the long reference starts closed (Convert text already does). */
@@ -669,15 +719,14 @@ const dg=[...Array(10).keys()].map(n=>cell(String.fromCharCode(0xCE6+n),[String(
 VM.append(section("Digits",grid("",dg),"The number keys type these by default. Use the switch at the top to get 0-9 back.","ಅಂಕಿಗಳು"));
 const nt=document.createElement("p");nt.className="vnote";nt.textContent="Click any box to put that letter in the typing box.";VM.append(nt);
 ta.addEventListener("input",updateTr);
-$("#save").addEventListener("click",async()=>{if(await saveText("kannada-text.txt",ta.value))flash($("#save"),"Saved")});
+$("#save").addEventListener("click",async()=>{if(await saveText("kannada-text.txt",ta.value))flash($("#save"),"Saved");else say("Nothing to save yet.")});
 $("#trSave").addEventListener("click",async()=>{const t=$("#trOut").textContent;if(await saveText("transliteration-"+$("#trMode").value+".txt",t))flash($("#trSave"),"Saved")});
 $("#cvIn").addEventListener("input",updateCv);
 $("#cvMode").addEventListener("change",updateCv);
 $("#cvEo").addEventListener("change",updateCv);
-$("#cvCopy").addEventListener("click",async()=>{
+$("#cvCopy").addEventListener("click",()=>{
   const t=$("#cvOut").textContent;
-  try{await navigator.clipboard.writeText(t==="–"?"":t);flash($("#cvCopy"),"Copied")}
-  catch(e){const r=document.createRange();r.selectNodeContents($("#cvOut"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);flash($("#cvCopy"),"Selected, press Ctrl+C")}
+  copyText(t==="–"?"":t,$("#cvCopy"),()=>selectNode($("#cvOut")));
 });
 $("#cvSave").addEventListener("click",async()=>{if(await saveText("kannada-converted.txt",$("#cvOut").textContent))flash($("#cvSave"),"Saved")});
 $("#cvUse").addEventListener("click",()=>{
@@ -686,11 +735,9 @@ $("#cvUse").addEventListener("click",()=>{
 });
 updateCv();
 $("#trMode").addEventListener("change",updateTr);
-$("#trCopy").addEventListener("click",async()=>{
+$("#trCopy").addEventListener("click",()=>{
   const t=$("#trOut").textContent;
-  try{await navigator.clipboard.writeText(t==="–"?"":t);$("#trCopy").textContent="Copied"}
-  catch(e){const r=document.createRange();r.selectNodeContents($("#trOut"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);$("#trCopy").textContent="Selected, press Ctrl+C"}
-  setTimeout(()=>$("#trCopy").textContent="Copy",1800);
+  copyText(t==="–"?"":t,$("#trCopy"),()=>selectNode($("#trOut")));
 });
 $("#ver").textContent=VERSION;
 /* Font check: if the embedded Arkavathi font fails to load (missing or broken font data),
@@ -706,8 +753,8 @@ $("#bug").addEventListener("click",async()=>{
    "Kannada typing: "+(on?"on":"off"),"Vedic mode: "+(vedic?"on":"off"),"Kannada digits: "+(kd?"on":"off"),
    "Keys in this word: "+(buf||"-"),"Shown: "+(shown||"-"),"Code points: "+(shown?cp(shown):"-"),
    "","What I typed:","What I expected:","What I saw:"].join("\n");
-  try{await navigator.clipboard.writeText(t);flash($("#bug"),"Copied, paste it into the report")}
-  catch(e){flash($("#bug"),"Copy not allowed here")}
+  try{await navigator.clipboard.writeText(t);flash($("#bug"),"Copied",1800);say("Bug report copied: paste it into the GitHub report.")}
+  catch(e){say("This browser blocks copying. Please describe what you typed, what you expected and what you saw.")}
 });
 updateTr();
 setOn(true);ta.blur();reset();

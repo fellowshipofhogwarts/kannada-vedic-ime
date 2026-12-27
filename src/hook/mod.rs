@@ -1,19 +1,30 @@
-//! hook — global keyboard interception, one backend per OS.
+//! hook — global keyboard interception (Windows).
 //!
-//! Both backends implement the same contract:
+//! The Windows backend (win.rs):
 //!
-//! * run on their own thread (the UI thread must stay free for the tray),
-//! * while the engine is OFF, change nothing except watching for the hotkey,
-//! * while ON, swallow phonetic keys and inject the engine's edits,
-//! * ignore events they injected themselves,
-//! * flush the engine on mouse clicks, focus changes and ON/OFF flips,
-//! * on Ctrl+Shift+K flip [`AppState`] and call `on_hotkey` so the UI thread can
+//! * runs on its own thread (the UI thread must stay free for the tray),
+//! * while the engine is OFF, changes nothing except watching for the hotkey,
+//! * while ON, swallows phonetic keys and injects the engine's edits,
+//! * ignores events it injected itself,
+//! * flushes the engine on mouse clicks, focus changes and ON/OFF flips,
+//! * on Ctrl+Shift+K flips [`AppState`] and calls `on_hotkey` so the UI thread can
 //!   update the tray icon and show a toast.
-
+//!
+//! Linux does not use a hook: its input method is the IBus engine in `ibus/`, a
+//! separate program that shares engine.rs, mapping.rs and settings.rs with this
+//! one. This crate is the Windows app: build and test it on Windows. On Linux the
+//! tray libraries (tao, tray-icon) need the GTK development packages, which a
+//! plain Linux Mint does not have, so `cargo test` in the project's main folder
+//! fails there; use `cargo test` inside `ibus/` instead.
+//!
+//! The non-Windows stub at the bottom keeps the code free of Windows-only items
+//! outside win.rs, so the crate can be type-checked where the GTK packages exist.
+//! It only says where the Linux input method is.
 use crate::inject::Mode;
 use crate::state::AppState;
 use std::sync::Arc;
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub struct HookConfig {
     pub state: Arc<AppState>,
     pub mode: Mode,
@@ -36,15 +47,17 @@ mod win;
 #[cfg(windows)]
 pub use win::{single_instance, spawn};
 
-#[cfg(all(unix, not(target_os = "macos")))]
-mod linux;
-#[cfg(all(unix, not(target_os = "macos")))]
-pub use linux::spawn;
+/// Not Windows: there is no hook. Say where the Linux input method is.
+#[cfg(not(windows))]
+pub fn spawn(cfg: HookConfig) {
+    (cfg.on_error)(
+        "This program is the Windows app. On Linux, install the IBus input method \
+         (package kannada-vedic-ibus)."
+            .into(),
+    );
+}
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(not(windows))]
 pub fn single_instance() -> bool {
     true
 }
-
-#[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
-compile_error!("kannada_ime supports Windows and Linux only");
